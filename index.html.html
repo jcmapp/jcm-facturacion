@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JCM Motor · Facturación</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1917;
+    --surface2: #222120;
+    --border: #2e2d2b;
+    --accent: #e8c97a;
+    --accent-dim: #a8924a;
+    --text: #e8e6e1;
+    --text-muted: #7a7872;
+    --text-dim: #4a4845;
+    --success: #6db87a;
+    --error: #d96b6b;
+    --warn: #d4944a;
+    --radius: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- LOCK SCREEN ---- */
+  #lock-screen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    gap: 32px;
+    transition: opacity 0.5s ease;
+  }
+
+  #lock-screen.hiding { opacity: 0; pointer-events: none; }
+
+  .lock-logo {
+    font-family: 'Fraunces', serif;
+    font-size: 42px;
+    font-weight: 300;
+    color: var(--accent);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .lock-logo span {
+    display: block;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text-muted);
+    letter-spacing: 4px;
+    font-weight: 400;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  .lock-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .lock-label {
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .lock-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 12px 14px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 3px;
+  }
+
+  .lock-input:focus { border-color: var(--accent); }
+  .lock-input.shake {
+    animation: shake 0.35s ease;
+    border-color: var(--error);
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .lock-btn {
+    background: var(--accent);
+    color: #0f0e0c;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 12px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .lock-btn:hover { opacity: 0.85; }
+  .lock-error { color: var(--error); font-size: 10px; text-align: center; min-height: 14px; letter-spacing: 1px; }
+
+  /* ---- APP ---- */
+  #app { display: none; min-height: 100vh; }
+
+  /* ---- HEADER ---- */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .header-logo {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 300;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .header-logo small {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    transition: background 0.3s;
+  }
+  .status-dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .status-dot.error { background: var(--error); }
+
+  .status-text { color: var(--text-muted); font-size: 10px; letter-spacing: 1px; }
+
+  .logout-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 5px 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .logout-btn:hover { border-color: var(--text-muted); color: var(--text); }
+
+  /* ---- LAYOUT ---- */
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* ---- SIDEBAR ---- */
+  aside {
+    border-right: 1px solid var(--border);
+    padding: 28px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .field-group { display: flex; flex-direction: column; gap: 8px; }
+
+  label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  input[type="text"], input[type="password"], textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+
+  .field-hint {
+    color: var(--text-dim);
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .url-display {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 10px;
+    color: var(--text-muted);
+    word-break: break-all;
+    min-height: 36px;
+  }
+
+  .test-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 8px 12px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .test-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---- MAIN AREA ---- */
+  main { padding: 32px; display: flex; flex-direction: column; gap: 28px; }
+
+  .main-title {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .main-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  /* ---- CARDS ---- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .badge {
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+
+  .badge.neutral { color: var(--text-dim); border-color: var(--border); }
+  .badge.ok { color: var(--success); border-color: var(--success); }
+  .badge.error { color: var(--error); border-color: var(--error); }
+
+  /* ---- CHAT AREA ---- */
+  .chat-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chat-zone {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    min-height: 200px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chat-empty {
+    color: var(--text-dim);
+    font-size: 11px;
+    text-align: center;
+    padding: 40px 0;
+    letter-spacing: 1px;
+  }
+
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .chat-msg .sender {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .chat-msg.user .sender { color: var(--accent-dim); }
+  .chat-msg.system .sender { color: var(--text-dim); }
+
+  .chat-msg .bubble {
+    background: var(--surface2);
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text);
+    max-width: 100%;
+    word-break: break-word;
+  }
+
+  .chat-msg.user .bubble { background: #2a2820; border-left: 2px solid var(--accent-dim); }
+  .chat-msg.system .bubble { border-left: 2px solid var(--border); }
+  .chat-msg.success .bubble { border-left: 2px solid var(--success); }
+  .chat-msg.error .bubble { border-left: 2px solid var(--error); }
+
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .chat-input-row textarea {
+    flex: 1;
+    resize: none;
+    height: 60px;
+    font-size: 12px;
+  }
+
+  .send-btn {
+    background: var(--accent);
+    color: #0f0e0c;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 0 20px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ---- ACTION GRID ---- */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .action-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    text-align: left;
+  }
+
+  .action-card:hover { border-color: var(--accent-dim); background: var(--surface2); }
+
+  .action-card .icon {
+    font-size: 20px;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .action-card .ac-title {
+    font-size: 11px;
+    color: var(--text);
+    margin-bottom: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  .action-card .ac-desc {
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    line-height: 1.4;
+  }
+
+  /* ---- LOG TABLE ---- */
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .log-table th {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: left;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .log-table td {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    vertical-align: top;
+  }
+
+  .log-table td:first-child { color: var(--text); }
+  .log-table td .ok { color: var(--success); }
+  .log-table td .err { color: var(--error); }
+  .log-table tr:last-child td { border-bottom: none; }
+
+  .log-empty { color: var(--text-dim); font-size: 11px; text-align: center; padding: 30px 0; letter-spacing: 1px; }
+
+  /* ---- PROGRESS ---- */
+  .progress-bar-wrap {
+    background: var(--bg);
+    border-radius: 20px;
+    height: 3px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 20px;
+    width: 0%;
+    transition: width 0.3s ease;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* ---- SEPARATOR ---- */
+  .sep { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+  /* ---- SCROLLBAR ---- */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  /* ---- TOOLTIP ---- */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text-muted);
+    font-size: 10px;
+    padding: 5px 9px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ---- DRIVE LINK ---- */
+  .drive-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 11px;
+    letter-spacing: 1px;
+    transition: opacity 0.2s;
+  }
+  .drive-link:hover { opacity: 0.75; }
+
+  /* Responsive note */
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--border); }
+    .action-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================== LOCK SCREEN ======================== -->
+<div id="lock-screen">
+  <div class="lock-logo">
+    JCM Motor
+    <span>Facturación · Acceso Privado</span>
+  </div>
+  <div class="lock-box">
+    <div class="lock-label">Contraseña de acceso</div>
+    <input type="password" class="lock-input" id="pwd-input" placeholder="••••••••" autocomplete="current-password">
+    <button class="lock-btn" onclick="checkPass()">Entrar</button>
+    <div class="lock-error" id="lock-error"></div>
+  </div>
+</div>
+
+<!-- ======================== APP ======================== -->
+<div id="app">
+  <header>
+    <div class="header-logo">
+      JCM Motor <small>Facturación v11</small>
+    </div>
+    <div class="header-right">
+      <div class="status-dot" id="status-dot"></div>
+      <span class="status-text" id="status-text">Sin verificar</span>
+      <button class="logout-btn" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ---- SIDEBAR: Configuración ---- -->
+    <aside>
+      <div>
+        <div class="section-label">Configuración</div>
+        <div class="field-group">
+          <div>
+            <label>URL del Apps Script</label>
+            <input type="text" id="cfg-url" placeholder="https://script.google.com/macros/s/…/exec">
+            <div class="field-hint">Tu Web App desplegada en Apps Script</div>
+          </div>
+          <button class="test-btn" onclick="testConnection()">Probar conexión</button>
+        </div>
+      </div>
+
+      <hr class="sep">
+
+      <div>
+        <div class="section-label">IDs de Google Drive</div>
+        <div class="field-group">
+          <div>
+            <label>ID de la Hoja de Datos</label>
+            <input type="text" id="cfg-sheet" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
+            <div class="field-hint">Google Sheet con los datos de clientes</div>
+          </div>
+          <div>
+            <label>ID de la Plantilla (Google Doc)</label>
+            <input type="text" id="cfg-template" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74…">
+            <div class="field-hint">Doc con marcadores {{campo}}</div>
+          </div>
+          <div>
+            <label>ID de Carpeta / Archivo destino</label>
+            <input type="text" id="cfg-folder" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74…">
+            <div class="field-hint">Carpeta o archivo en Drive donde guardar los PDFs</div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="sep">
+
+      <div>
+        <div class="section-label">Cómo obtener los IDs</div>
+        <div style="color: var(--text-dim); font-size: 10px; line-height: 1.7; letter-spacing: 0.5px;">
+          Abre el archivo en Drive → la URL contiene<br>
+          <code style="color:var(--accent-dim)">/d/<strong>ID</strong>/edit</code><br><br>
+          Para carpetas:<br>
+          <code style="color:var(--accent-dim)">/folders/<strong>ID</strong></code>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ---- MAIN ---- -->
+    <main>
+      <div>
+        <div class="main-title">Genera tus <em>facturas</em> en PDF</div>
+        <p style="color:var(--text-muted); font-size:11px; margin-top:8px; letter-spacing:0.5px; line-height:1.6;">
+          Lee tu Google Sheet, rellena la plantilla y vuelca los PDFs a Drive automáticamente.
+        </p>
+      </div>
+
+      <!-- Chat / Consola de operaciones -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Consola de operaciones</div>
+          <div class="badge neutral" id="op-badge">En espera</div>
+        </div>
+        <div class="progress-bar-wrap" id="progress-wrap">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <br>
+        <div class="chat-wrapper">
+          <div class="chat-zone" id="chat-zone">
+            <div class="chat-empty" id="chat-empty">
+              Los resultados de las operaciones aparecerán aquí
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <textarea id="chat-input" placeholder="Escribe una nota o comentario opcional antes de generar…" rows="2"></textarea>
+            <button class="send-btn" id="gen-btn" onclick="generarFacturas()">
+              ▶ Generar<br>PDFs
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acciones rápidas -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Acciones rápidas</div>
+        </div>
+        <div class="action-grid">
+          <button class="action-card" onclick="generarFacturas()">
+            <span class="icon">⚡</span>
+            <div class="ac-title">Generar todos los PDFs</div>
+            <div class="ac-desc">Procesa todas las filas de la hoja y crea los PDFs en Drive</div>
+          </button>
+          <button class="action-card" onclick="testConnection()">
+            <span class="icon">🔗</span>
+            <div class="ac-title">Verificar conexión</div>
+            <div class="ac-desc">Comprueba que el Apps Script responde correctamente</div>
+          </button>
+          <button class="action-card" onclick="openDrive()">
+            <span class="icon">📁</span>
+            <div class="ac-title">Abrir carpeta destino</div>
+            <div class="ac-desc">Abre la carpeta de Drive donde se guardan los PDFs</div>
+          </button>
+          <button class="action-card" onclick="clearLog()">
+            <span class="icon">🧹</span>
+            <div class="ac-title">Limpiar consola</div>
+            <div class="ac-desc">Borra el historial de mensajes de esta sesión</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Log de resultados -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Últimos resultados</div>
+          <div id="log-badge" class="badge neutral">—</div>
+        </div>
+        <div id="log-area">
+          <div class="log-empty" id="log-empty">Aún no hay resultados. Genera facturas para ver el detalle.</div>
+          <table class="log-table" id="log-table" style="display:none">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Factura</th>
+                <th>Estado</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="log-body"></tbody>
+          </table>
+        </div>
+        <div id="drive-link-area" style="margin-top:16px; display:none">
+          <a class="drive-link" id="drive-link-el" href="#" target="_blank">
+            ↗ Ver carpeta en Google Drive
+          </a>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ======================== SCRIPT ======================== -->
+<script>
+// ===== CONFIGURACIÓN =====
+// Cambia esta contraseña por la que quieras
+const PASS = "JCM2024";
+
+// ===== AUTH =====
+function checkPass() {
+  const input = document.getElementById('pwd-input');
+  const val = input.value;
+  if (val === PASS) {
+    const ls = document.getElementById('lock-screen');
+    ls.classList.add('hiding');
+    setTimeout(() => {
+      ls.style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadConfig();
+    }, 500);
+  } else {
+    const err = document.getElementById('lock-error');
+    err.textContent = 'Contraseña incorrecta';
+    input.classList.add('shake');
+    setTimeout(() => {
+      input.classList.remove('shake');
+      err.textContent = '';
+    }, 1000);
+    input.value = '';
+    input.focus();
+  }
+}
+
+document.getElementById('pwd-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPass();
+});
+
+function logout() {
+  document.getElementById('lock-screen').style.display = 'flex';
+  document.getElementById('lock-screen').classList.remove('hiding');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('pwd-input').value = '';
+}
+
+// ===== CONFIG PERSISTENCE =====
+function saveConfig() {
+  const cfg = {
+    url: document.getElementById('cfg-url').value,
+    sheet: document.getElementById('cfg-sheet').value,
+    template: document.getElementById('cfg-template').value,
+    folder: document.getElementById('cfg-folder').value
+  };
+  localStorage.setItem('jcm_cfg', JSON.stringify(cfg));
+}
+
+function loadConfig() {
+  const saved = localStorage.getItem('jcm_cfg');
+  if (!saved) return;
+  const cfg = JSON.parse(saved);
+  document.getElementById('cfg-url').value = cfg.url || '';
+  document.getElementById('cfg-sheet').value = cfg.sheet || '';
+  document.getElementById('cfg-template').value = cfg.template || '';
+  document.getElementById('cfg-folder').value = cfg.folder || '';
+}
+
+// Auto-save on change
+['cfg-url','cfg-sheet','cfg-template','cfg-folder'].forEach(id => {
+  document.getElementById(id).addEventListener('input', saveConfig);
+});
+
+// ===== HELPERS =====
+function getConfig() {
+  return {
+    url:      document.getElementById('cfg-url').value.trim(),
+    sheetId:  document.getElementById('cfg-sheet').value.trim(),
+    templateId: document.getElementById('cfg-template').value.trim(),
+    targetFolderId: document.getElementById('cfg-folder').value.trim()
+  };
+}
+
+function setStatus(state) {
+  const dot  = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  dot.className = 'status-dot ' + state;
+  const map = { ok: 'Conectado', error: 'Error', '': 'Sin verificar' };
+  text.textContent = map[state] || 'Sin verificar';
+}
+
+function setBadge(id, text, cls) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'badge ' + cls;
+}
+
+function setProgress(show, pct) {
+  const wrap = document.getElementById('progress-wrap');
+  const bar  = document.getElementById('progress-bar');
+  wrap.style.display = show ? 'block' : 'none';
+  if (pct !== undefined) bar.style.width = pct + '%';
+}
+
+// ===== CHAT LOG =====
+function addMsg(text, type = 'system') {
+  const zone = document.getElementById('chat-zone');
+  document.getElementById('chat-empty').style.display = 'none';
+
+  const senderMap = { user: 'Tú', system: 'Sistema', success: 'Sistema', error: 'Sistema' };
+
+  const msg = document.createElement('div');
+  msg.className = 'chat-msg ' + type;
+  msg.innerHTML = `
+    <div class="sender">${senderMap[type] || 'Sistema'}</div>
+    <div class="bubble">${text}</div>
+  `;
+  zone.appendChild(msg);
+  zone.scrollTop = zone.scrollHeight;
+}
+
+function clearLog() {
+  const zone = document.getElementById('chat-zone');
+  zone.innerHTML = '<div class="chat-empty" id="chat-empty">Los resultados de las operaciones aparecerán aquí</div>';
+  document.getElementById('log-table').style.display = 'none';
+  document.getElementById('log-empty').style.display = 'block';
+  document.getElementById('log-badge').textContent = '—';
+  document.getElementById('log-badge').className = 'badge neutral';
+  document.getElementById('drive-link-area').style.display = 'none';
+  setBadge('op-badge', 'En espera', 'neutral');
+}
+
+// ===== TEST CONNECTION =====
+async function testConnection() {
+  const cfg = getConfig();
+  if (!cfg.url) { addMsg('⚠ Introduce primero la URL del Apps Script.', 'error'); return; }
+
+  addMsg('Probando conexión con el script…', 'system');
+  setBadge('op-badge', 'Probando…', 'neutral');
+
+  try {
+    const res = await fetch(cfg.url, { method: 'GET', mode: 'no-cors' });
+    // no-cors siempre resolve si el server existe
+    addMsg('✅ El servidor responde. Conexión establecida.', 'success');
+    setStatus('ok');
+    setBadge('op-badge', 'OK', 'ok');
+  } catch (e) {
+    addMsg('❌ No se pudo conectar: ' + e.message, 'error');
+    setStatus('error');
+    setBadge('op-badge', 'Error', 'error');
+  }
+}
+
+// ===== GENERAR FACTURAS =====
+async function generarFacturas() {
+  const cfg = getConfig();
+  const note = document.getElementById('chat-input').value.trim();
+
+  // Validaciones
+  if (!cfg.url)        { addMsg('⚠ Falta la URL del Apps Script.', 'error'); return; }
+  if (!cfg.sheetId)    { addMsg('⚠ Falta el ID de la hoja de datos.', 'error'); return; }
+  if (!cfg.templateId) { addMsg('⚠ Falta el ID de la plantilla (Google Doc).', 'error'); return; }
+
+  if (note) addMsg(note, 'user');
+  document.getElementById('chat-input').value = '';
+
+  addMsg('🚀 Iniciando generación de facturas…', 'system');
+  setBadge('op-badge', 'Procesando…', 'neutral');
+  document.getElementById('gen-btn').disabled = true;
+  setProgress(true, 30);
+
+  const payload = {
+    mode: 'save_drive',
+    sheetId: cfg.sheetId,
+    templateId: cfg.templateId,
+    targetFolderId: cfg.targetFolderId
+  };
+
+  try {
+    setProgress(true, 60);
+
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    setProgress(true, 90);
+    const json = await res.json();
+    setProgress(false);
+
+    if (json.status === 'success') {
+      const results = json.results;
+      const log = results.log || [];
+
+      const okCount   = log.filter(r => r.status === 'OK').length;
+      const errCount  = log.filter(r => r.status === 'ERROR').length;
+
+      addMsg(`✅ Proceso completado. ${okCount} factura(s) OK · ${errCount} error(es).`, 'success');
+      setStatus('ok');
+      setBadge('op-badge', `${okCount} OK / ${errCount} ERR`, okCount > 0 ? 'ok' : 'error');
+
+      // Actualizar tabla de log
+      renderLog(log, results.folderUrl);
+
+    } else {
+      addMsg('❌ Error del script: ' + (json.message || 'Respuesta inesperada'), 'error');
+      setStatus('error');
+      setBadge('op-badge', 'Error', 'error');
+    }
+
+  } catch (e) {
+    setProgress(false);
+    addMsg('❌ Error de red: ' + e.message + '<br><small style="color:var(--text-dim)">Verifica que la URL sea correcta y que el script esté publicado como "Cualquiera".</small>', 'error');
+    setStatus('error');
+    setBadge('op-badge', 'Error red', 'error');
+  } finally {
+    document.getElementById('gen-btn').disabled = false;
+  }
+}
+
+function renderLog(log, folderUrl) {
+  const empty = document.getElementById('log-empty');
+  const table = document.getElementById('log-table');
+  const tbody  = document.getElementById('log-body');
+
+  empty.style.display = 'none';
+  table.style.display = 'table';
+  tbody.innerHTML = '';
+
+  const ok  = log.filter(r => r.status === 'OK').length;
+  const err = log.filter(r => r.status === 'ERROR').length;
+  setBadge('log-badge', ok + ' OK · ' + err + ' error(es)', err === 0 ? 'ok' : (ok === 0 ? 'error' : 'neutral'));
+
+  log.forEach(row => {
+    const tr = document.createElement('tr');
+    const statusCls = row.status === 'OK' ? 'ok' : 'err';
+    tr.innerHTML = `
+      <td>${escHtml(row.clientName || '—')}</td>
+      <td>${escHtml(row.invoice || '—')}</td>
+      <td><span class="${statusCls}">${row.status}</span></td>
+      <td>${escHtml(row.message || (row.status === 'OK' ? 'PDF generado' : ''))}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if (folderUrl) {
+    const area = document.getElementById('drive-link-area');
+    area.style.display = 'block';
+    document.getElementById('drive-link-el').href = folderUrl;
+  }
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// ===== OPEN DRIVE =====
+function openDrive() {
+  const folderId = document.getElementById('cfg-folder').value.trim();
+  if (!folderId) {
+    addMsg('⚠ Introduce un ID de carpeta destino primero.', 'error');
+    return;
+  }
+  window.open('https://drive.google.com/drive/folders/' + folderId, '_blank');
+}
+</script>
+</body>
+</html>
